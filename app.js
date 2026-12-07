@@ -1189,10 +1189,25 @@
   }
 
   async function markRead(userId) {
-    if (state.me && !state.me.unread) return;
+    if (!state.me) return;
+    var thread = findThread(userId);
+    var pending = thread ? thread.unread || 0 : 0;
+    if (thread && !pending) return;
+    if (!thread && !state.me.unread) return;
     try {
       await apiSend("POST", "/api/thread/" + userId + "/read", {});
-      if (state.me) state.me.unread = 0;
+      if (thread) thread.unread = 0;
+      state.me.unread = Math.max(0, (state.me.unread || 0) - pending);
+      var badge = document.querySelector('[data-nav="chat"] .badge');
+      if (badge) {
+        if (state.me.unread > 0) {
+          badge.textContent = state.me.unread > 99 ? "99+" : String(state.me.unread);
+          badge.hidden = false;
+        } else {
+          badge.textContent = "";
+          badge.hidden = true;
+        }
+      }
     } catch (e) {}
   }
 
