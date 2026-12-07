@@ -1180,7 +1180,7 @@
           if (focusedCand) candAgain.focus();
         }
         if (nearCand) toBottom();
-        if (state.nav === "chat") markRead(state.me.user_id);
+        if (state.nav === "chat") markRead(state.activeUser != null ? state.activeUser : state.me.user_id);
         state.sig = signature();
       }
     } catch (e) {
@@ -1247,7 +1247,7 @@
       renderCurator();
     } else {
       renderCandidate();
-      if (state.nav === "chat") markRead(state.me.user_id);
+      if (state.nav === "chat") markRead(state.activeUser != null ? state.activeUser : state.me.user_id);
     }
   }
 
@@ -1352,14 +1352,14 @@
       state.nav = "chat";
       renderCandidate();
     }
-    pollTimer = setInterval(poll, 30000);
+    pollTimer = setInterval(poll, 10000);
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) {
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         return;
       }
       poll();
-      if (!pollTimer) pollTimer = setInterval(poll, 30000);
+      if (!pollTimer) pollTimer = setInterval(poll, 10000);
     });
   }
 
