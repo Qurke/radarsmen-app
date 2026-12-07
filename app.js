@@ -1227,6 +1227,12 @@
     state.blocked = blocked.items;
   }
 
+  function showOffline() {
+    var app = document.getElementById("app");
+    if (!app) return;
+    app.innerHTML = '<div class="boot">Нет связи с сервером.<br>Повторяю через 5 секунд…</div>';
+  }
+
   function showAuthError() {
     root.innerHTML = '<div class="boot">Открой мини-апп через Telegram.<br><br>Локально: <b>?dev=curator</b> или <b>?dev=candidate&id=2</b></div>';
   }
@@ -1320,7 +1326,12 @@
     try {
       await refreshAll();
     } catch (e) {
-      showAuthError();
+      if (e && e.status === 401) {
+        showAuthError();
+        return;
+      }
+      showOffline();
+      window.setTimeout(boot, 5000);
       return;
     }
     var paramsTheme = new URLSearchParams(location.search).get("theme");
