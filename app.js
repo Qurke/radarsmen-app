@@ -1352,14 +1352,14 @@
       state.nav = "chat";
       renderCandidate();
     }
-    pollTimer = setInterval(poll, 5000);
+    pollTimer = setInterval(poll, 30000);
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) {
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         return;
       }
       poll();
-      if (!pollTimer) pollTimer = setInterval(poll, 5000);
+      if (!pollTimer) pollTimer = setInterval(poll, 30000);
     });
   }
 
