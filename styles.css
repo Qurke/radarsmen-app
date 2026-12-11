@@ -393,3 +393,82 @@ button, .btn, .round, .thread, .list-item, .app-head, .seg button {
 }
 .warn-title { color: #f0b463; font-weight: 700; font-size: 13.5px; }
 .warn-text { color: var(--muted); font-size: 12.5px; margin-top: 4px; line-height: 1.4; }
+
+
+/* ---------- New Year layer (restrained, no neon) ---------- */
+:root {
+  --gold: #e6c179;
+  --gold-soft: rgba(230, 193, 121, .18);
+}
+#snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .5;
+}
+.app { position: relative; z-index: 1; }
+.hdr { position: relative; }
+.hdr::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-soft), transparent);
+  pointer-events: none;
+}
+.hdr .kicker { color: var(--gold); letter-spacing: .14em; }
+.card:hover { box-shadow: 0 10px 30px rgba(6, 14, 32, .28); }
+.card, .list-card, .btn, .dock button {
+  transition: transform .16s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease), color .18s var(--ease);
+}
+.list-item:active, .list-card:active { transform: scale(.994); }
+.btn:active { transform: translateY(1px) scale(.995); }
+.chip.approved { box-shadow: inset 0 0 0 1px rgba(230, 193, 121, .28); }
+.hero .big { text-wrap: balance; }
+.empty::after {
+  content: "❄";
+  display: block;
+  margin-top: 10px;
+  font-size: 18px;
+  color: var(--gold);
+  opacity: .7;
+}
+@media (prefers-reduced-motion: reduce) {
+  #snow { display: none; }
+}
+
+
+/* ---------- Garland (subtle, top edge) ---------- */
+#garland {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 38px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: .9;
+}
+#garland svg { display: block; width: 100%; height: 38px; }
+.garland-wire { fill: none; stroke: rgba(226, 196, 138, .20); stroke-width: 1; }
+.garland-glow { fill: rgba(240, 205, 150, .10); }
+.garland-bulb {
+  fill: #f4d9a6;
+  animation: garlandTwinkle 4.6s ease-in-out infinite;
+}
+@keyframes garlandTwinkle {
+  0%, 100% { opacity: .32; }
+  50% { opacity: .92; }
+}
+html[data-theme="light"] .garland-wire { stroke: rgba(134, 104, 58, .22); }
+html[data-theme="light"] .garland-bulb { }
+html[data-theme="light"] .garland-glow { }
+html[data-theme="light"] .garland-glow { fill: rgba(217, 164, 76, .10); }
+@media (prefers-reduced-motion: reduce) {
+  #garland { display: none; }
+}

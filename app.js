@@ -2,7 +2,7 @@
   "use strict";
 
   var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-  var API_BASE = window.RADAR_API_BASE || "https://unharmed-favored-gilled.ngrok-free.dev";
+  var API_BASE = window.RADAR_API_BASE || "";
   var devAuth = null;
   var state = {
     me: null,
@@ -1138,6 +1138,35 @@
     }
   }
 
+  var streamController = null;
+
+  async function startStream() {
+    if (streamController) streamController.abort();
+    streamController = new AbortController();
+    try {
+      var res = await fetch(apiUrl("/api/stream"), {
+        headers: headers(),
+        cache: "no-store",
+        signal: streamController.signal,
+      });
+      if (!res.ok || !res.body) throw new Error("stream unavailable");
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buffer = "";
+      while (true) {
+        var chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+        var events = buffer.split("\n\n");
+        buffer = events.pop();
+        for (var i = 0; i < events.length; i++) {
+          if (events[i].indexOf("data: change") === 0) poll();
+        }
+      }
+    } catch (error) {}
+    window.setTimeout(startStream, 3000);
+  }
+
   async function poll() {
     if (state.pausedUntil && Date.now() < state.pausedUntil) return;
     if (state.pointerDown) return;
@@ -1328,6 +1357,117 @@
     state.pointerTimer = window.setTimeout(function () { state.pointerDown = false; }, 700);
   }
 
+
+
+  function garland() {
+    var host = document.getElementById("garland");
+    if (!host) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var width = Math.max(320, window.innerWidth);
+    var height = 38;
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+    svg.setAttribute("preserveAspectRatio", "none");
+
+    var startX = -12;
+    var endX = width + 12;
+    var sag = 11;
+    function point(t) {
+      var x = startX + (endX - startX) * t;
+      var y = 7 + sag * (4 * t * (1 - t));
+      return { x: x, y: y };
+    }
+    var wire = document.createElementNS(ns, "path");
+    var d = "M " + startX + " 7 Q " + width / 2 + " " + (7 + sag * 2) + " " + endX + " 7";
+    wire.setAttribute("d", d);
+    wire.setAttribute("class", "garland-wire");
+    svg.appendChild(wire);
+
+    var palette = ["#f2c879", "#e05a4f", "#4fb37a", "#5b8def", "#b07ad6", "#e8a94b"];
+    var count = Math.max(9, Math.min(15, Math.round(width / 38)));
+    for (var i = 0; i < count; i++) {
+      var t2 = (i + 0.5) / count;
+      var pt = point(t2);
+      var glow = document.createElementNS(ns, "circle");
+      glow.setAttribute("cx", pt.x);
+      glow.setAttribute("cy", pt.y + 3);
+      glow.setAttribute("r", 4.2);
+      glow.setAttribute("class", "garland-glow");
+      glow.style.fill = palette[i % palette.length];
+      glow.style.opacity = "0.16";
+      svg.appendChild(glow);
+
+      var bulb = document.createElementNS(ns, "ellipse");
+      bulb.setAttribute("cx", pt.x);
+      bulb.setAttribute("cy", pt.y + 3);
+      bulb.setAttribute("rx", 1.5);
+      bulb.setAttribute("ry", 2.1);
+      bulb.setAttribute("class", "garland-bulb");
+      bulb.style.fill = palette[i % palette.length];
+      bulb.style.animationDelay = (i * 0.37).toFixed(2) + "s";
+      bulb.style.animationDuration = (4.2 + (i % 3) * 0.5).toFixed(2) + "s";
+      svg.appendChild(bulb);
+    }
+    host.textContent = "";
+    host.appendChild(svg);
+  }
+
+  function snow() {
+    var canvas = document.getElementById("snow");
+    if (!canvas) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var ctx = canvas.getContext("2d");
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var flakes = [];
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener("resize", resize);
+    var count = Math.min(54, Math.max(18, Math.round(width / 16)));
+    for (var i = 0; i < count; i++) {
+      flakes.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: 0.7 + Math.random() * 1.8,
+        v: 0.22 + Math.random() * 0.5,
+        d: Math.random() * Math.PI * 2,
+        o: 0.18 + Math.random() * 0.4,
+      });
+    }
+    var last = 0;
+    function frame(ts) {
+      requestAnimationFrame(frame);
+      if (document.hidden) return;
+      if (ts - last < 33) return;
+      last = ts;
+      ctx.clearRect(0, 0, width, height);
+      for (var j = 0; j < flakes.length; j++) {
+        var f = flakes[j];
+        f.y += f.v;
+        f.d += 0.012;
+        f.x += Math.sin(f.d) * 0.4;
+        if (f.y > height + 4) { f.y = -4; f.x = Math.random() * width; }
+        if (f.x < -4) f.x = width + 4; else if (f.x > width + 4) f.x = -4;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        var light = document.documentElement.getAttribute("data-theme") === "light";
+        ctx.fillStyle = light
+          ? "rgba(122, 158, 214, " + (f.o * 0.7) + ")"
+          : "rgba(228, 238, 255, " + f.o + ")";
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
   async function boot() {
     theme();
     var params = new URLSearchParams(location.search);
@@ -1338,6 +1478,8 @@
     else devAuth = localStorage.getItem("devAuth");
 
     if (tg) { tg.ready(); tg.expand(); }
+    garland();
+    snow();
     try {
       await refreshAll();
     } catch (e) {
@@ -1367,14 +1509,15 @@
       state.nav = "chat";
       renderCandidate();
     }
-    pollTimer = setInterval(poll, 10000);
+    pollTimer = setInterval(poll, 20000);
+    startStream();
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) {
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         return;
       }
       poll();
-      if (!pollTimer) pollTimer = setInterval(poll, 10000);
+      if (!pollTimer) pollTimer = setInterval(poll, 20000);
     });
   }
 
