@@ -472,3 +472,42 @@ html[data-theme="light"] .garland-glow { fill: rgba(217, 164, 76, .10); }
 @media (prefers-reduced-motion: reduce) {
   #garland { display: none; }
 }
+
+
+/* ---------- Search and quick filters ---------- */
+.search-row {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 6px;
+  align-items: center;
+}
+.search-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--card-2);
+  border: 1px solid rgba(140, 170, 220, .18);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.search-input:focus { border-color: rgba(90, 150, 255, .5); }
+.chip-toggle {
+  border: 1px solid rgba(140, 170, 220, .2);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip-toggle.on {
+  background: rgba(47, 123, 255, .18);
+  border-color: rgba(47, 123, 255, .45);
+  color: #9dc0ff;
+}
+html[data-theme="light"] .chip-toggle.on { color: #1f5fd0; }

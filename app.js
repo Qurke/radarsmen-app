@@ -235,22 +235,39 @@
   function renderCuratorContent() {
     var box = document.getElementById("content");
     if (!box) return;
-    if (state.nav === "chats") box.innerHTML = chatsHtml();
+    if (state.nav === "chats") {
+      box.innerHTML = chatsHtml();
+      wireChats();
+    }
     if (state.nav === "more") box.innerHTML = moreHtml();
   }
 
   function chatsHtml() {
     var count = function (tab) { return (state.counts && state.counts[tab]) || 0; };
+    var query = (state.search || "").trim().toLowerCase();
+    var filtered = (state.threads || []).filter(function (t) {
+      if (state.onlyUnread && !t.unread) return false;
+      if (!query) return true;
+      var hay = ((t.username || "") + " " + t.user_id + " " + (t.last_text || "")).toLowerCase();
+      return hay.indexOf(query) !== -1;
+    });
     var html =
       '<div class="seg">' +
         segBtn("waiting", "Ждут", count("waiting")) +
         segBtn("answered", "Ответил", count("answered")) +
         segBtn("archive", "Архив", count("archive")) +
+      "</div>" +
+      '<div class="search-row">' +
+        '<input id="q" class="search-input" placeholder="Поиск: ник, ID или сообщение" value="' + esc(state.search || "") + '">' +
+        '<button class="chip-toggle' + (state.onlyUnread ? " on" : "") + '" data-toggle-unread>Непрочитанные</button>' +
       "</div>";
     if (!state.threads.length) {
       return html + '<div class="empty">Здесь пусто. Новые вопросы появятся сами.</div>';
     }
-    html += '<div class="list-card">' + state.threads.map(function (t, index) {
+    if (!filtered.length) {
+      return html + '<div class="empty">Ничего не найдено.</div>';
+    }
+    html += '<div class="list-card">' + filtered.map(function (t, index) {
       var name = t.username ? "@" + t.username : "ID " + t.user_id;
       return '<div class="thread' + (t.blocked ? " blocked" : "") + '" style="--i:' + index + '" data-open="' + t.user_id + '">' +
         '<div class="ava' + (t.username ? "" : " ghost") + '">' + esc(initials(t.username || "ID")) + "</div>" +
@@ -267,6 +284,34 @@
         "</div>";
     }).join("") + "</div>";
     return html;
+  }
+
+  function wireChats() {
+    var input = document.getElementById("q");
+    if (input) {
+      input.addEventListener("input", function () {
+        state.search = input.value;
+        var box = document.getElementById("content");
+        if (!box) return;
+        box.innerHTML = chatsHtml();
+        wireChats();
+        var again = document.getElementById("q");
+        if (again) {
+          again.focus();
+          again.setSelectionRange(again.value.length, again.value.length);
+        }
+      });
+    }
+    var toggle = document.querySelector("[data-toggle-unread]");
+    if (toggle) {
+      toggle.addEventListener("click", function () {
+        state.onlyUnread = !state.onlyUnread;
+        var box = document.getElementById("content");
+        if (!box) return;
+        box.innerHTML = chatsHtml();
+        wireChats();
+      });
+    }
   }
 
   function segBtn(id, label, n) {
@@ -469,6 +514,10 @@
         '<div class="sub">#' + t.application.id + " · " + rate(t.application.requested_rate) + "</div></div></div>" : "") +
       '<div class="list-item" data-act="command"><div class="txt"><div class="title">🔑 Команда для бота</div>' +
         '<div class="sub">' + (t.command ? "/" + esc(t.command) : (t.requested_nick ? "просит ник " + esc(t.requested_nick) : "не задана")) + "</div></div></div>" +
+      '<div class="list-item" data-act="copy-user"><div class="txt"><div class="title">📋 Скопировать ник</div>' +
+        '<div class="sub">' + (t.username ? "@" + esc(t.username) : "ника нет") + "</div></div></div>" +
+      '<div class="list-item" data-act="copy-id"><div class="txt"><div class="title">🆔 Скопировать ID</div>' +
+        '<div class="sub">' + esc(String(state.activeUser)) + "</div></div></div>" +
       '<div class="list-item" data-act="archive"><div class="txt"><div class="title">' +
         (findThread(state.activeUser).archived ? "📤 Вернуть из архива" : "🗄 В архив") + "</div>" +
         '<div class="sub">' + (findThread(state.activeUser).archived
@@ -488,8 +537,22 @@
       if (act === "block") blockConfirm();
       if (act === "command") commandSheet();
       if (act === "archive") toggleArchive();
-    if (act === "archive") toggleArchive();
+      if (act === "copy-user") copyText(t.username ? "@" + t.username : "");
+      if (act === "copy-id") copyText(String(state.activeUser));
     });
+  }
+
+  function copyText(value) {
+    if (!value) {
+      toast("Нечего копировать");
+      return;
+    }
+    var done = function () { toast("Скопировано: " + value); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(done).catch(function () { toast(value); });
+      return;
+    }
+    toast(value);
   }
 
   function applicationSheet(app) {
@@ -1514,10 +1577,12 @@
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) {
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        if (streamController) streamController.abort();
         return;
       }
       poll();
       if (!pollTimer) pollTimer = setInterval(poll, 20000);
+      startStream();
     });
   }
 
